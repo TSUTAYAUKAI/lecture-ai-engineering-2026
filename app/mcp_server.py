@@ -29,6 +29,9 @@ server.tool()(tools.search_glossary)
 
 # TODO(宿題・基礎): get_lecture_summary も公開しよう
 
+# 第6回 宿題（実装）: 用語集から確認問題を作るツール。範囲外の引数には、直し方が分かるメッセージを返す
+server.tool()(tools.make_quiz)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="用語集 MCP サーバー")

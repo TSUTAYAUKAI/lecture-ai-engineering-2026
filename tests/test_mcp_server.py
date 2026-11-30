@@ -89,3 +89,16 @@ def test_config_mistakes_are_reported_in_words(tmp_path, text, expected):
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ConfigError, match=expected):
         read_config(path)
+
+
+def test_make_quiz_is_exposed_and_its_message_reaches_the_model(tmp_path):
+    """宿題（実装）: make_quiz を MCP で公開し、範囲外のメッセージが tool return としてモデルに戻る。"""
+    # TestModel は整数の引数に 0 を入れて呼ぶので、存在しない「第0回」で呼ばれる
+    model = TestModel(call_tools=["glossary_make_quiz"])
+    result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("クイズを作って", model=model)
+
+    calls = _parts(result, ToolCallPart)
+    assert [p.tool_name for p in calls] == ["glossary_make_quiz"] and calls[0].args_as_dict()["lecture"] == 0
+    returns = _parts(result, ToolReturnPart)
+    assert returns and returns[0].tool_name == "glossary_make_quiz"
+    assert "第0回はありません" in str(returns[0].content)

@@ -5,6 +5,7 @@
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -12,6 +13,9 @@ from app.config import api_error_message
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MAX_RESULTS = 3
+# 第6回 宿題: make_quiz の引数の範囲
+TOTAL_LECTURES = 13  # 講座は全13回
+MAX_QUIZ_COUNT = 5
 
 
 @cache
@@ -79,6 +83,33 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def make_quiz(lecture: int, count: int = 1) -> str:
+    """指定した回（1始まりの整数）の用語集から確認問題を作り、問題と答えを返す。
+
+    「第2回の確認問題を出して」のように、復習用の問題を求められたときに使う。
+    lecture は講座の回（1〜13）。count は問題の数（1〜5、省略すると1問）。
+    返ってきた answer は、利用者が答えたあとに示す。
+    """
+    if not 1 <= lecture <= TOTAL_LECTURES:
+        return (f"第{lecture}回はありません。この講座は第1〜{TOTAL_LECTURES}回です。"
+                "回の番号を確かめて、もう一度指定してください。")
+    if not 1 <= count <= MAX_QUIZ_COUNT:
+        return f"問題の数（count）は1〜{MAX_QUIZ_COUNT}で指定してください。指定された値: {count}"
+    terms = [e for e in load_glossary() if e["lecture"] == lecture]
+    if not terms:
+        available = sorted({e["lecture"] for e in load_glossary()})
+        return (f"第{lecture}回の用語は、用語集にまだありません。"
+                f"問題を作れる回: {', '.join(f'第{n}回' for n in available)}")
+    picked = random.sample(terms, min(count, len(terms)))
+    return json.dumps(
+        {
+            "lecture": lecture,
+            "quizzes": [{"question": f"「{e['term']}」の意味は？", "answer": e["definition"]} for e in picked],
+        },
+        ensure_ascii=False,
+    )
 
 
 def search_materials(query: str) -> str:
